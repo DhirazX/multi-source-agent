@@ -2,6 +2,7 @@ import pprint
 import re
 
 import pymupdf
+from sentence_transformers import SentenceTransformer
 
 # 1 : Extract data from pdfs
 # 2 : Tokenize and Embed
@@ -43,5 +44,40 @@ def chunk_data(data):
 
 pagedata = extract_pages("./pdfs/hr.pdf")
 chunkdata = chunk_data(pagedata)
-pprint.pprint(chunkdata)
-print(len(chunkdata))
+
+# Extract text only from chunkdata
+chunk_text_only = [chunk["text"] for chunk in chunkdata]
+
+# Create embeddings for chunk_text_only
+model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+embeddings = model.encode(chunk_text_only)
+
+
+def search_pdf(query, k=3):
+    query_embeddings = model.encode(query)
+    scores = embeddings @ query_embeddings
+
+    top = scores.argsort()[::-1][
+        :k
+    ]  # Reverse the ascending sort to make it descending and get top kscores
+
+    if scores[top[0]] < 0.25:
+        return []
+
+    results = []
+    for i in top:
+        chunk = chunkdata[i]
+        results.append(
+            {
+                "doc_id": chunk["doc_id"],
+                "page_no": chunk["page_no"],
+                "text": chunk["text"],
+                "score": float(scores[i]),
+            }
+        )
+
+    return results
+
+
+if __name__ == "__main__":
+    pprint.pprint(search_pdf("Hat brim width"))
