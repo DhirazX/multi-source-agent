@@ -1,0 +1,28 @@
+[project]
+name = "multi-source-agent"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [{ name = "DhirazX", email = "dhrjpoudyal@gmail.com" }]
+requires-python = ">=3.14"
+dependencies = [
+  "pandas>=3.1.2",
+  "requests>=2.34.2",
+  "openpyxl",
+  "pymupdf",
+  "sentence-transformers",
+  "torch",
+]
+
+# Get the small CPU-only torch. The default one pulls in huge NVIDIA packages.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
