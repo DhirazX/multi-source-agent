@@ -1,5 +1,6 @@
 import pprint
 import re
+from pathlib import Path
 
 import pymupdf
 from sentence_transformers import SentenceTransformer
@@ -11,12 +12,13 @@ from sentence_transformers import SentenceTransformer
 
 
 # Extract Data
-def extract_pages(path):
-    with pymupdf.open(path) as doc:
-        out = []
-        for i, page in enumerate(doc, start=1):
-            out.append((i, page.get_text(sort=True).strip()))
-        return out
+def extract_pages(folder):
+    out = []
+    for path in sorted(Path(folder).glob("*.pdf")):
+        with pymupdf.open(path) as doc:
+            for i, page in enumerate(doc, start=1):
+                out.append((i, page.get_text(sort=True).strip()))
+    return out
 
 
 # Chunk ( input will be an arr of tuple [(1, text), (2, text),...])
@@ -42,18 +44,7 @@ def chunk_data(data):
     return chunks
 
 
-pagedata = extract_pages("./pdfs/hr.pdf")
-chunkdata = chunk_data(pagedata)
-
-# Extract text only from chunkdata
-chunk_text_only = [chunk["text"] for chunk in chunkdata]
-
-# Create embeddings for chunk_text_only
-model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
-embeddings = model.encode(chunk_text_only)
-
-
-def search_pdf(query, k=3):
+def search_pdf(query, chunks, model, embeddings, k=3):
     query_embeddings = model.encode(query)
     scores = embeddings @ query_embeddings
 
@@ -66,7 +57,7 @@ def search_pdf(query, k=3):
 
     results = []
     for i in top:
-        chunk = chunkdata[i]
+        chunk = chunks[i]
         results.append(
             {
                 "doc_id": chunk["doc_id"],
@@ -80,4 +71,13 @@ def search_pdf(query, k=3):
 
 
 if __name__ == "__main__":
-    pprint.pprint(search_pdf("Hat brim width"))
+    FOLDER_PATH = "./pdfs"
+
+    pagedata = extract_pages(FOLDER_PATH)
+    chunks = chunk_data(pagedata)
+    chunks_text_only = [chunk["text"] for chunk in chunks]
+
+    model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+    embeddings = model.encode(chunks_text_only)
+
+    pprint.pprint(search_pdf("Hat brim width", chunks, model, embeddings))
