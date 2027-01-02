@@ -8,11 +8,17 @@ class QueryExcel:
         self.df = pd.read_excel(file_path)
 
     def get_schema(self):
-        return {
-            "columns": self.df.columns.tolist(),
-            "departments": self.df["department"].unique().tolist(),
-            "leave_type": self.df["leave_type"].unique().tolist(),
-        }
+        schema = []
+        for colname, col in self.df.items():
+            info = {"name": colname, "type": str(col.dtype)}
+
+            # Also send info about the values if they are limited ( for eg. departments)
+
+            if col.dtype == "str" and col.nunique() <= MAX_VALUES:
+                info["values"] = col.dropna().unique().tolist()
+
+            schema.append(info)
+        return schema
 
     def filter_rows(self, filters):
         masked = self.df
